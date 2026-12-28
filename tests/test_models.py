@@ -120,7 +120,12 @@ async def test_actor_context_new_camera(camera_system, actor, monkeypatch):
     actor.tron.models["tcc"]["objSys"].value = ["ICRS"]
     monkeypatch.setitem(FLICamera.fits_model.context, "__actor__", actor)
 
-    camera = FLICamera("ML5678", camera_system, name="gfa1n")
+    camera = FLICamera(
+        "ML5678",
+        camera_system,
+        name="gfa1n",
+        camera_params={"observatory": "APO"},
+    )
     exposure = Exposure(camera, fits_model=camera.fits_model)
     exposure.exptime = exposure.exptime_n = 0.1
 
@@ -132,8 +137,18 @@ async def test_fvc_compression(camera_system, actor, monkeypatch):
     actor.tron.models["tcc"]["objSys"].value = ["ICRS"]
     monkeypatch.setitem(FLICamera.fits_model.context, "__actor__", actor)
 
-    fvc = FLICamera("ML5678", camera_system, name="fvc1n")
-    gfa = FLICamera("ML9012", camera_system, name="gfa1n")
+    fvc = FLICamera(
+        "ML5678",
+        camera_system,
+        name="fvc1n",
+        camera_params={"observatory": "APO"},
+    )
+    gfa = FLICamera(
+        "ML9012",
+        camera_system,
+        name="gfa1n",
+        camera_params={"observatory": "APO"},
+    )
 
     assert fvc.fits_model[0].compressed == "RICE_1"
     assert gfa.fits_model[0].compressed == "GZIP_2"
