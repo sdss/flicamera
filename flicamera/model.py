@@ -537,7 +537,7 @@ window_group = CardGroup(
             default=-999,
         ),
         Card(
-            "EDNY",
+            "ENDY",
             "{__camera__._device.area[3]}",
             "Window end pixel in Y",
             default=-999,

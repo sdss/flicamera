@@ -8,9 +8,13 @@
 
 from __future__ import annotations
 
+import pathlib
+
 import pytest
+from astropy.io import fits
 
 import clu.legacy.types.pvt
+from basecam import Exposure
 from clu.legacy import TronKey
 from clu.legacy.types.keys import Key
 from clu.legacy.types.messages import Keyword
@@ -24,9 +28,15 @@ pytestmark = [pytest.mark.asyncio]
 
 
 @pytest.fixture(autouse=True)
-async def set_obervatory(camera_system):
+async def set_obervatory(camera_system, monkeypatch):
     camera_system.cameras[0].observatory = "APO"
-    flicamera_model[0].header_model += [APOTCCCards(), LampCards(), APOCards()]
+
+    # The model is shared by all the tests. Restore it, and its context, afterwards.
+    header_model = flicamera_model[0].header_model.copy()
+    header_model += [APOTCCCards(), LampCards(), APOCards()]
+    monkeypatch.setattr(flicamera_model[0], "header_model", header_model)
+    monkeypatch.setattr(flicamera_model, "context", {})
+
     yield
 
 
@@ -103,3 +113,62 @@ async def test_tcc_model_objsys_icrs(camera_system, actor):
     assert "OBJSYS" in header
     assert header["OBJSYS"] == "ICRS"
     assert header["RA"] == 121.0
+
+
+async def test_actor_context_new_camera(camera_system, actor, monkeypatch):
+    # The actor updates the context of the class before the cameras are connected.
+    actor.tron.models["tcc"]["objSys"].value = ["ICRS"]
+    monkeypatch.setitem(FLICamera.fits_model.context, "__actor__", actor)
+
+    camera = FLICamera("ML5678", camera_system, name="gfa1n")
+    exposure = Exposure(camera, fits_model=camera.fits_model)
+    exposure.exptime = exposure.exptime_n = 0.1
+
+    header = exposure.to_hdu()[1].header
+    assert header["OBJSYS"] == "ICRS"
+
+
+async def test_fvc_compression(camera_system, actor, monkeypatch):
+    actor.tron.models["tcc"]["objSys"].value = ["ICRS"]
+    monkeypatch.setitem(FLICamera.fits_model.context, "__actor__", actor)
+
+    fvc = FLICamera("ML5678", camera_system, name="fvc1n")
+    gfa = FLICamera("ML9012", camera_system, name="gfa1n")
+
+    assert fvc.fits_model[0].compressed == "RICE_1"
+    assert gfa.fits_model[0].compressed == "GZIP_2"
+
+    # The FVC must also have access to the actor.
+    exposure = Exposure(fvc, fits_model=fvc.fits_model)
+    exposure.exptime = exposure.exptime_n = 0.1
+    assert exposure.to_hdu()[1].header["OBJSYS"] == "ICRS"
+
+
+async def test_bias_file(camera_system, monkeypatch, tmp_path):
+    camera = camera_system.cameras[0]
+
+    monkeypatch.setattr(camera.image_namer, "dirname", str(tmp_path / "{camera.name}"))
+    monkeypatch.setattr(camera.image_namer, "camera", None)
+
+    async def get_bias_file(image_type):
+        exposure = await camera.expose(0.0, image_type=image_type, write=True)
+        header = fits.getheader(exposure.filename, 1)
+        return pathlib.Path(exposure.filename).name, header.get("BIASFILE")
+
+    assert (await get_bias_file("object"))[1] == ""
+
+    for _ in range(2):
+        bias_name, bias_file = await get_bias_file("bias")
+        assert bias_file is None
+        assert (await get_bias_file("object"))[1] == bias_name
+
+
+async def test_window_cards(camera_system):
+    camera = camera_system.cameras[0]
+    await camera.set_image_area(area=(0, 50, 0, 25))
+
+    exposure = await camera.expose(0.1)
+    header = exposure.to_hdu()[1].header
+
+    assert [header[key] for key in ("BEGX", "BEGY", "ENDX", "ENDY")] == [0, 0, 50, 25]
+    assert "EDNY" not in header

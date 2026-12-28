@@ -49,6 +49,10 @@ class FLICamera(BaseCamera, ExposureTypeMixIn, CoolerMixIn, ImageAreaMixIn):
     camera_system: FLICameraSystem
     _device: LibFLIDevice
 
+    # This must be a class attribute. The actor adds itself to the context of
+    # FLICamera.fits_model, which is shared with the cameras connected later.
+    fits_model = flicamera_model
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -63,8 +67,10 @@ class FLICamera(BaseCamera, ExposureTypeMixIn, CoolerMixIn, ImageAreaMixIn):
 
         self.session_metadata: SessionMetadata | None = None
 
-        self.fits_model = flicamera_model
         if self.name.startswith("fvc"):
+            # Copy the model to not change the compression of other cameras. The
+            # copy shares the context with the original.
+            self.fits_model = self.fits_model.copy()
             self.fits_model[0].compressed = "RICE_1"
 
     async def _connect_internal(self, **conn_params):
@@ -176,7 +182,7 @@ class FLICamera(BaseCamera, ExposureTypeMixIn, CoolerMixIn, ImageAreaMixIn):
         if find_calibrations is True and not self.session_metadata.bias_image:
             # Get all the images written by this camera for this MJD.
             # TODO: move this to basecam as ImageNamer.get_all()
-            dirpath = self.image_namer.get_dirname()
+            dirpath = self.image_namer.get_dirname(self)
             basename = self.image_namer.basename.format(camera=self)
             basename = basename.replace("{num:04d}", "[0-9]*")
             images = sorted(dirpath.glob(basename), reverse=True)

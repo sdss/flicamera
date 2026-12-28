@@ -1,5 +1,22 @@
 # Changelog
 
+## Next release
+
+### ✨ Improved
+
+* Require `sdss-basecam>=1.0.0`. See its [changelog](https://github.com/sdss/basecam/blob/main/CHANGELOG.md) for the full list of changes. The following affect the images:
+  * Images are written if a header value is NaN or infinite. The value is stored as a string.
+  * Compressed extensions include `CHECKSUM` and `DATASUM`, and `BSCALE` and `BZERO` are at the end of the header.
+  * `BIASFILE` is evaluated for each exposure, instead of keeping the value from the first one. It is not added to bias images or snapshots.
+
+### 🔧 Fixed
+
+* Rename the header keyword `EDNY` (window end pixel in Y) to `ENDY`. Code that reads the old keyword must be updated.
+* Set `flicamera_model` as the FITS model of the `FLICamera` class. With `basecam` 1.0.0 the telescope, lamp, and FPS cards were not populated for cameras connected after starting the actor.
+* Using `RICE_1` compression for the FVC does not change the compression of other cameras in the same process.
+* Search for bias images in the directory of the camera that is exposing.
+
+
 ## 0.7.3 - November 20, 2026
 
 ### 🏷️ Changed

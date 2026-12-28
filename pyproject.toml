@@ -10,7 +10,7 @@ readme = "README.md"
 
 requires-python = ">=3.10"
 dependencies = [
-    "sdss-basecam>=0.8.2",
+    "sdss-basecam>=1.0.0",
     "sdsstools>=1.9.2",
     "click_default_group>=1.2.2",
     "photutils>=1.2.0",
