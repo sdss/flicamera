@@ -2633,7 +2633,7 @@ wheels = [
 
 [[package]]
 name = "sdss-flicamera"
-version = "0.7.3"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "click-default-group" },
