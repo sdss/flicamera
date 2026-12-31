@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pathlib
 
+import numpy
 import pytest
 from astropy.io import fits
 
@@ -133,30 +134,37 @@ async def test_actor_context_new_camera(camera_system, actor, monkeypatch):
     assert header["OBJSYS"] == "ICRS"
 
 
-async def test_fvc_compression(camera_system, actor, monkeypatch):
+@pytest.mark.parametrize("name", ["gfa1n", "fvc1n"])
+async def test_compression(camera_system, actor, monkeypatch, tmp_path, name):
     actor.tron.models["tcc"]["objSys"].value = ["ICRS"]
     monkeypatch.setitem(FLICamera.fits_model.context, "__actor__", actor)
 
-    fvc = FLICamera(
+    camera = FLICamera(
         "ML5678",
         camera_system,
-        name="fvc1n",
+        name=name,
         camera_params={"observatory": "APO"},
     )
-    gfa = FLICamera(
-        "ML9012",
-        camera_system,
-        name="gfa1n",
-        camera_params={"observatory": "APO"},
-    )
-
-    assert fvc.fits_model[0].compressed == "RICE_1"
-    assert gfa.fits_model[0].compressed == "GZIP_2"
-
-    # The FVC must also have access to the actor.
-    exposure = Exposure(fvc, fits_model=fvc.fits_model)
+    exposure = Exposure(camera, fits_model=camera.fits_model)
     exposure.exptime = exposure.exptime_n = 0.1
-    assert exposure.to_hdu()[1].header["OBJSYS"] == "ICRS"
+
+    # Include the limits of the range, which need BZERO to be stored.
+    rng = numpy.random.default_rng(1)
+    data = rng.normal(1000, 25, (64, 64)).astype("uint16")
+    data[0, :2] = [0, 65535]
+    exposure.data = data
+
+    path = tmp_path / "test.fits"
+    await exposure.write(path)
+
+    with fits.open(path, disable_image_compression=True) as hdus:
+        assert hdus[1].header["ZCMPTYPE"] == "RICE_1"
+
+    # The compression is lossless.
+    with fits.open(path) as hdus:
+        assert hdus[1].data.dtype == numpy.uint16
+        numpy.testing.assert_array_equal(hdus[1].data, data)
+        assert hdus[1].header["OBJSYS"] == "ICRS"
 
 
 async def test_bias_file(camera_system, monkeypatch, tmp_path):

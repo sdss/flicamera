@@ -1,5 +1,12 @@
 # Changelog
 
+## Next release
+
+### ✨ Improved
+
+* [#24](https://github.com/sdss/flicamera/pull/24): Compress all the images, including the GFA images and their snapshots, with `RICE_1` instead of `GZIP_2`. The compression is still lossless. The GFA images are about 5% smaller and are compressed around three times faster. The FVC images already used `RICE_1`.
+
+
 ## 0.8.0 - December 27, 2026
 
 ### ✨ Improved

@@ -641,7 +641,7 @@ flicamera_model = FITSModel(
             data=None,
             header_model=HeaderModel(models),
             name="raw",
-            compressed="GZIP_2",
+            compressed="RICE_1",
         )
     ]
 )
