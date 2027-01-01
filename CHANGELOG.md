@@ -1,6 +1,6 @@
 # Changelog
 
-## Next release
+## 0.8.1 - January 1, 2027
 
 ### ✨ Improved
 
