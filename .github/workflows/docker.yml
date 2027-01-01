@@ -35,7 +35,7 @@ jobs:
             echo TAGS=$USER/$APP:$BRANCH >> $GITHUB_OUTPUT
           elif [[ $GITHUB_REF == refs/pull/* ]]
           then
-            BRANCH=${{ github.head_ref || github.ref_name }}
+            BRANCH=$(echo $GITHUB_HEAD_REF | sed -r 's/[\/]/_/g')
             echo TAGS=$USER/$APP:$BRANCH >> $GITHUB_OUTPUT
           else
             echo TAGS=$USER/$APP:${GITHUB_REF#refs/tags/} >> $GITHUB_OUTPUT

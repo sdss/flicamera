@@ -67,12 +67,6 @@ class FLICamera(BaseCamera, ExposureTypeMixIn, CoolerMixIn, ImageAreaMixIn):
 
         self.session_metadata: SessionMetadata | None = None
 
-        if self.name.startswith("fvc"):
-            # Copy the model to not change the compression of other cameras. The
-            # copy shares the context with the original.
-            self.fits_model = self.fits_model.copy()
-            self.fits_model[0].compressed = "RICE_1"
-
     async def _connect_internal(self, **conn_params):
         """Internal method to connect the camera."""
 
